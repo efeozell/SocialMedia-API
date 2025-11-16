@@ -1,9 +1,3 @@
-<div align="right">
-  <small>
-    <a href="https://github.com/efeozell/SocialMedia-API/blob/main/api/config/docs/README_tr.md">🇹🇷 Türkçe versiyon için tıklayınız</a>
-  </small>
-</div>
-
 # SocialMedia-API
 
 ## 🌐 API Dokümantasyonu
