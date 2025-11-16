@@ -2,11 +2,20 @@ import Conversation from "../db/models/conversation.model.js";
 import User from "../db/models/user.model.js";
 import CustomError from "../lib/Error.js";
 import Response from "../lib/Response.js";
+import Message from "../db/models/message.model.js";
 
 export const createConversation = async (req, res) => {
   try {
     const { participants, isGroup, groupName, groupIcon } = req.body;
     const userId = req.user._id;
+
+    if (!Array.isArray(participants)) {
+      return res
+        .status(400)
+        .json(
+          Response.errorResponse(new CustomError(400, "Participants must be an array", "InvalidParticipantsFormat"))
+        );
+    }
 
     if (!participants || participants.length === 0) {
       return res
@@ -147,7 +156,13 @@ export const getUserConversations = async (req, res) => {
     const { userId } = req.params;
     const loggedInUserId = req.user._id;
     if (loggedInUserId.equals(userId)) {
-      return res.status(200).json(Response.errorResponse("Cannot access you own conversations "));
+      return res
+        .status(400)
+        .json(
+          Response.errorResponse(
+            new CustomError(400, "Cannot get conversation with yourself", "GetConversationWithSelfError")
+          )
+        );
     }
 
     const populateFields = "username name profilePicture";
@@ -180,13 +195,43 @@ export const getUserConversations = async (req, res) => {
 export const deleteConversationById = async (req, res) => {
   try {
     const { conversationId } = req.params;
+    const userId = req.user._id;
 
-    const deletedConversation = await Conversation.findByIdAndDelete(conversationId);
+    const conversation = await Conversation.findById(conversationId);
 
-    if (!deletedConversation) {
-      return res.status(404).json(Response.errorResponse("Conversation not found"));
+    if (!conversation) {
+      return res
+        .status(404)
+        .json(Response.errorResponse(new CustomError(404, "Conversation not found", "ConversationNotFound")));
     }
-    res.status(200).json(Response.successResponse("Conversation deleted successfully"));
+
+    //Eger sohbet grup ise admin mi bunu kontrol ediyoruz
+    if (conversation.isGroup === true) {
+      if (!conversation.admins.includes(userId)) {
+        return res
+          .status(403)
+          .json(
+            Response.errorResponse(new CustomError(403, "Only admins can delete the group conversation", "NotAnAdmin"))
+          );
+      }
+    } else {
+      //1'e 1 konusmasi ise iki katilimcilarinda silme yetkisi var ama sohbetin katilimcilari arasinda mi kontrol ediyoruz
+      if (!conversation.participants.includes(userId)) {
+        return res
+          .status(403)
+          .json(
+            Response.errorResponse(
+              new CustomError(403, "You are not a participant of this conversation", "NotAParticipant")
+            )
+          );
+      }
+    }
+
+    await Message.deleteMany({ conversation: conversationId });
+
+    await conversation.deleteOne();
+
+    return res.status(200).json(Response.successResponse("Conversation deleted successfully"));
   } catch (error) {
     console.log("Error in deleteConversationById: ", error);
     const response = Response.errorResponse(
@@ -204,11 +249,29 @@ export const quitConversationGroup = async (req, res) => {
 
     const conversation = await Conversation.findById(conversationId);
     if (!conversation) {
-      return res.status(404).json(Response.errorResponse("Conversation not found"));
+      return res
+        .status(404)
+        .json(Response.errorResponse(new CustomError(404, "Conversation not found", "ConversationNotFound")));
     }
 
     if (!conversation.isGroup) {
-      return res.status(400).json(Response.errorResponse("Cannot quit a one-on-one conversation"));
+      return res
+        .status(400)
+        .json(
+          Response.errorResponse(new CustomError(400, "Only group conversations can be quit", "NotAGroupConversation"))
+        );
+    }
+
+    const isParticipant = conversation.participants.some((p) => p.equals(userId));
+    //kullanici sohbetin katilimcilarinda mi kontrol ediyoruz?
+    if (!isParticipant) {
+      return res
+        .status(400)
+        .json(
+          Response.errorResponse(
+            new CustomError(400, "You are not a participant of this conversation", "NotAParticipant")
+          )
+        );
     }
 
     //Kullaniciyi katilimcilar dizisinden cikart
