@@ -2,7 +2,7 @@ import { ENV } from "../config/env.js";
 import httpStatus from "http-status";
 
 // Global error handler
-export const errorHandler = (err, req, res) => {
+export const errorHandler = (err, req, res, next) => {
   let error = { ...err };
   error.message = err.message;
 
@@ -60,7 +60,7 @@ export const errorHandler = (err, req, res) => {
 // 404 handler
 export const notFound = (req, res, next) => {
   const error = new Error(`Not found - ${req.originalUrl}`);
-  res.status(httpStatus.NOT_FOUND);
+  error.statusCode = httpStatus.NOT_FOUND;
   next(error);
 };
 
