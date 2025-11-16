@@ -13,13 +13,11 @@ const messageSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
-
     content: {
       type: String,
       trim: true,
       required: true,
     },
-
     readBy: [
       {
         type: mongoose.Schema.Types.ObjectId,
