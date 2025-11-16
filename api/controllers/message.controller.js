@@ -7,7 +7,10 @@ export const sendMessage = async (req, res) => {
   try {
     const { conversationId } = req.params;
     const { content } = req.body;
-    const senderId = req.user.id;
+    const senderId = req.user._id;
+    if (!content || content.trim() === "" || content.trim().length === 0 || typeof content !== "string") {
+      return res.status(400).json({ message: "Message content cannot be empty" });
+    }
 
     const conversation = await Conversation.findById(conversationId).populate("participants", "_id");
     if (!conversation) {
@@ -27,11 +30,8 @@ export const sendMessage = async (req, res) => {
       content,
       readBy: readBy.map((user) => user._id),
     });
-    if (!newMessage) {
-      return res.status(500).json({ message: "Failed to create message" });
-    } else {
-      conversation.lastMessage = newMessage._id;
-    }
+
+    conversation.lastMessage = newMessage._id;
 
     await conversation.save();
     return res.status(201).json({ message: "Message sent successfully", data: newMessage });
@@ -59,7 +59,7 @@ export const getMessages = async (req, res) => {
 
     //Eger katilimci ise sohbet mesajlarini getir
     const messages = await Message.find({ conversation: conversationId }).sort({ createdAt: 1 });
-    if (!messages) {
+    if (messages.length === 0) {
       return res.status(404).json({ message: "No messages found in this conversation" });
     }
 
@@ -84,6 +84,16 @@ export const deleteMessage = async (req, res) => {
 
     if (message.sender.toString() !== userId.toString()) {
       return res.status(403).json({ message: "You are not authorized to delete this message" });
+    }
+
+    const conversation = await Conversation.findById(message.conversation);
+    if (conversation && conversation.lastMessage?.toString() === messageId) {
+      const newLastMessage = await Message.findOne({ conversation: conversation._id, _id: { $ne: messageId } }).sort({
+        createdAt: -1,
+      });
+
+      conversation.lastMessage = newLastMessage ? newLastMessage._id : null;
+      await conversation.save();
     }
 
     await message.deleteOne();

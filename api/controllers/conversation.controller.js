@@ -282,6 +282,15 @@ export const quitConversationGroup = async (req, res) => {
         );
     }
 
+    //Eger admin gruptan cikarsa adminligi katilimcilar arasindan birisine veriyoruz
+    if (conversation.admins.includes(userId) || conversation.admins.length === 1) {
+      conversation.admins = conversation.admins.filter((adminId) => !adminId.equals(userId));
+      if (conversation.admins.length === 0 && conversation.participants.length > 1) {
+        const newAdminId = conversation.participants.find((participantId) => !participantId.equals(userId));
+        conversation.admins.push(newAdminId);
+      }
+    }
+
     //Kullaniciyi katilimcilar dizisinden cikart
     conversation.participants = conversation.participants.filter((participantsId) => !participantsId.equals(userId));
     await conversation.save();
@@ -291,6 +300,41 @@ export const quitConversationGroup = async (req, res) => {
     console.log("Error in quitConversationGroup: ", error);
     const response = Response.errorResponse(
       new CustomError(500, "Failed to quit conversation group", "QuitConversationGroupError")
+    );
+    res.status(500).json(response);
+  }
+};
+
+export const getConversationById = async (req, res) => {
+  try {
+    const { conversationId } = req.params;
+    const userId = req.user._id;
+
+    const conversation = await Conversation.findById(conversationId);
+
+    if (!conversation) {
+      return res
+        .status(404)
+        .json(Response.errorResponse(new CustomError(404, "Conversation not found", "ConversationNotFound")));
+    }
+
+    const isParticipant = conversation.participants.some((p) => p.equals(userId));
+
+    if (!isParticipant) {
+      return res
+        .status(403)
+        .json(
+          Response.errorResponse(
+            new CustomError(403, "You are not a participant of this conversation", "NotAParticipant")
+          )
+        );
+    }
+
+    res.status(200).json({ message: "Conversation retrieved successfully", data: conversation });
+  } catch (error) {
+    console.log("Error in getConversationById: ", error);
+    const response = Response.errorResponse(
+      new CustomError(500, "Failed to get conversation by ID", "GetConversationByIdError")
     );
     res.status(500).json(response);
   }

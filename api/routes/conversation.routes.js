@@ -5,6 +5,7 @@ import {
   getUserConversations,
   deleteConversationById,
   quitConversationGroup,
+  getConversationById,
 } from "../controllers/conversation.controller.js";
 
 const router = express.Router();
@@ -245,11 +246,48 @@ const router = express.Router();
  *         description: Grup konuşması bulunamadı
  *       500:
  *         description: Sunucu hatası
+ *
+ * /conversation/get/{conversationId}:
+ *   get:
+ *     summary: Ilgili sohbeti sohbetId ile getirir
+ *     description: Belirtilen sohbeti getirir
+ *     tags: [Conversations]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: conversationId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Getirilecek sohbetin ID'si
+ *         example: "60d21b4667d0d8992e610c85"
+ *     responses:
+ *       200:
+ *         description: Konuşma bilgileri getirildi (null olabilir)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               oneOf:
+ *                 - type: "null"
+ *                 - type: object
+ *                   properties:
+ *                     success:
+ *                       type: boolean
+ *                       example: true
+ *                     data:
+ *                       $ref: '#/components/schemas/ConversationResponse'
+ *       401:
+ *         description: Yetkisiz erişim
+ *       500:
+ *         description: Sunucu hatası
  */
 
 router.post("/create", protectRoute, createConversation);
 
 router.get("/:userId", protectRoute, getUserConversations);
+
+router.get("/get/:conversationId", protectRoute, getConversationById);
 
 router.delete("/delete/:conversationId", protectRoute, deleteConversationById);
 

@@ -6,7 +6,7 @@ const swaggerOptions = {
   info: {
     title: "Social Media API Documentation",
     version: "1.0.0",
-    description: "Sosyal Medya API'si icin Swagger dokumantasyonum",
+    description: "Tasarladigim Sosyal Medya API'si icin Swagger dokumantasyonum LINKEDIN: efeozell",
     contact: {
       name: "Efe Ozel",
       email: "efeqozel@gmail.com",
