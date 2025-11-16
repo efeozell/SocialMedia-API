@@ -8,6 +8,7 @@ import { redisClient } from "../lib/redis.js";
 import sendEmail from "../lib/SendEmail.js";
 import crypto from "crypto";
 import { sanitizeAuthUser } from "../utils/sanitize_data.js";
+import { asyncHandler } from "../middlewares/error.middleware.js";
 
 export const signup = async (req, res, next) => {
   try {

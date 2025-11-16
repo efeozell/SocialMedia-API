@@ -11,6 +11,7 @@ import {
 } from "../controllers/auth.controller.js";
 import { signupValidator, loginValidator } from "../validators/auth.validator.js";
 import { protectRoute, checkEmailVerified } from "../middlewares/auth.middleware.js";
+import { authLimiter } from "../middlewares/security.middleware.js";
 
 const router = express.Router();
 
@@ -165,7 +166,7 @@ const router = express.Router();
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post("/signup", signupValidator, signup);
+router.post("/signup", authLimiter, signupValidator, signup);
 /**
  * @swagger
  * /auth/login:
@@ -206,7 +207,7 @@ router.post("/signup", signupValidator, signup);
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post("/login", loginValidator, login);
+router.post("/login", authLimiter, loginValidator, login);
 /**
  * @swagger
  * /auth/logout:

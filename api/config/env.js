@@ -1,4 +1,20 @@
-import "dotenv/config";
+import dotenv from "dotenv";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Load base .env file
+dotenv.config({ path: path.join(__dirname, "../.env") });
+
+// Override with Docker-specific config if in Docker environment
+if (process.env.NODE_ENV === "docker") {
+  dotenv.config({
+    path: path.join(__dirname, "../.env.docker"),
+    override: true,
+  });
+}
 
 export const ENV = {
   PORT: process.env.PORT,

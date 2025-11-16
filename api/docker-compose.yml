@@ -1,0 +1,33 @@
+version: "3.8"
+
+services:
+  api:
+    build: .
+    container_name: socialmedia-api
+    ports:
+      - "5252:5252"
+    env_file: .env.docker
+    environment:
+      - NODE_ENV=docker
+    depends_on:
+      - mongo
+      - redis
+  mongo:
+    image: mongo:latest
+    container_name: socialmedia-mongo
+    ports:
+      - "27018:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  redis:
+    image: redis:alpine
+    container_name: socialmedia-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+
+volumes:
+  mongo-data:
+  redis-data:
