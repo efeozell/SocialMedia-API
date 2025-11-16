@@ -227,11 +227,19 @@ export const deleteConversationById = async (req, res) => {
       }
     }
 
-    await Message.deleteMany({ conversation: conversationId });
-
-    await conversation.deleteOne();
-
-    return res.status(200).json(Response.successResponse("Conversation deleted successfully"));
+    const session = await Conversation.startSession();
+    session.startTransaction();
+    try {
+      await Message.deleteMany({ conversation: conversationId });
+      await conversation.deleteOne();
+      await session.commitTransaction();
+      return res.status(200).json(Response.successResponse("Conversation deleted successfully"));
+    } catch (error) {
+      await session.abortTransaction();
+      throw error;
+    } finally {
+      session.endSession();
+    }
   } catch (error) {
     console.log("Error in deleteConversationById: ", error);
     const response = Response.errorResponse(
