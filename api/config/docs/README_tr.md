@@ -1,6 +1,6 @@
 <div align="right">
   <small>
-    <a href="https://github.com/efeozell/SocialMedia-API/blob/main/README_tr.md">🇹🇷 Türkçe versiyon için tıklayınız</a>
+    <a href="https://github.com/efeozell/SocialMedia-API/blob/main/api/config/docs/README_tr.md">🇹🇷 Türkçe versiyon için tıklayınız</a>
   </small>
 </div>
 
